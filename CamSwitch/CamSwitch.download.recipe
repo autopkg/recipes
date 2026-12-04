@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Description</key>
+	<string>Download the current CamSwitch disk image and verify the Developer ID signature.</string>
+	<key>Identifier</key>
+	<string>com.github.autopkg.download.CamSwitch</string>
+	<key>MinimumVersion</key>
+	<string>3.0</string>
+	<key>Input</key>
+	<dict>
+		<key>NAME</key>
+		<string>CamSwitch</string>
+	</dict>
+	<key>Process</key>
+	<array>
+		<dict>
+			<key>Processor</key>
+			<string>URLTextSearcher</string>
+			<key>Arguments</key>
+			<dict>
+				<key>url</key>
+				<string>https://camswitch.app/release-config.js</string>
+				<key>re_pattern</key>
+				<string>downloadUrl:\s*"(?P&lt;dmg_url&gt;https://download\.camswitch\.app/CamSwitch-\d+(?:\.\d+)+-\d+\.dmg(?:\?release=\d+)?)"</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>URLDownloader</string>
+			<key>Arguments</key>
+			<dict>
+				<key>url</key>
+				<string>%dmg_url%</string>
+				<key>filename</key>
+				<string>%NAME%.dmg</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>EndOfCheckPhase</string>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>CodeSignatureVerifier</string>
+			<key>Arguments</key>
+			<dict>
+				<key>input_path</key>
+				<string>%pathname%/CamSwitch.app</string>
+				<key>requirement</key>
+				<string>identifier "com.curateit.CamSwitch" and anchor apple generic and certificate leaf[subject.OU] = "926HFM8MTF" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists</string>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>
