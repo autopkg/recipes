@@ -413,28 +413,43 @@ class MSOfficeMacURLandUpdateInfoProvider(URLGetter):
             for entry in metadata
             if isinstance(entry, dict)
         ]
-        item = {}
+        items = {}
         # Update feeds for a given 'channel' will have either combo or delta
         # pkg urls, with delta's additionally having a 'FullUpdaterLocation'
         # key.
-        # We populate the item dict with the appropriate section of the metadata
+        # We populate the items dict with the appropriate section of the metadata
         # output
         if (
             self.env["version"] == "latest"
             or self.env["version"] == "latest-standalone"
         ):
-            item = [u for u in metadata if not u.get("FullUpdaterLocation")]
+            items = [u for u in metadata if not u.get("FullUpdaterLocation")]
         elif self.env["version"] == "latest-delta":
-            item = [u for u in metadata if u.get("FullUpdaterLocation")]
-        if not item:
+            items = [u for u in metadata if u.get("FullUpdaterLocation")]
+        if not items:
             raise ProcessorError(
                 "Could not find an applicable update in " "update metadata."
             )
 
-        # this just returns the first item; in the case of delta updates this
-        # is not guaranteed to be the "latest" delta. Does anybody actually
-        # use this?
-        item = item[0]
+        # Filter down the feed to only items of the latest version
+        available_versions = [item["Update Version"] for item in items]
+        newest_version = max(available_versions, key=lambda v: APLooseVersion(v))
+        items = [item for item in items if item["Update Version"] == newest_version]
+
+        if self.env["version"] == "latest-delta":
+            # Preserve the previous behavior and just return the first delta updater
+            # Still unclear if anybody uses this
+            item = items[0]
+        else:
+            # Try to figure out which package is "best"
+            def rate_my_installer(item):
+                # Prefer universal packages over architecture specific
+                # Assume unspecified architecture means universal
+                if item.get("Architecture", "universal") == "universal":
+                    return 2
+                else:
+                    return 1
+            item = sorted(items, key=lambda x: rate_my_installer(x))[-1]
 
         if self.env["version"] == "latest-standalone":
             # do string replacement on the pattern of the URL in the
