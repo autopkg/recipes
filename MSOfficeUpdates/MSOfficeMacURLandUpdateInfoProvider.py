@@ -449,6 +449,7 @@ class MSOfficeMacURLandUpdateInfoProvider(URLGetter):
                     return 2
                 else:
                     return 1
+
             item = sorted(items, key=lambda x: rate_my_installer(x))[-1]
 
         if self.env["version"] == "latest-standalone":
